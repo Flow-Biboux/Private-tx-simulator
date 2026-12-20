@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Private Tx Simulator: devnet</title>
+<style>
+:root{--bg:#fff;--fg:#17181c;--mut:#6b6f7a;--card:#f4f5f8;--line:#dfe1e8;--ok:#0a7d3c;--bad:#c0262d;--acc:#4b3fd1;--warn:#fff4d6}
+@media(prefers-color-scheme:dark){:root{--bg:#121318;--fg:#e8e9ee;--mut:#9a9eab;--card:#1b1d25;--line:#2c2f3b;--ok:#4cc27d;--bad:#ff6b72;--acc:#8c84ff;--warn:#3a3217}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 60px}h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:22px 0 8px}
+.mut{color:var(--mut)}.banner{background:var(--warn);border-radius:8px;padding:10px 12px;margin:12px 0;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:8px 0}label{font-size:12px;color:var(--mut);display:block}
+input{padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;min-width:0}
+button{padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;cursor:pointer}
+button.p{background:var(--acc);color:#fff;border-color:var(--acc)}button:disabled{opacity:.5;cursor:not-allowed}
+code,pre{font:12px ui-monospace,monospace;word-break:break-all;white-space:pre-wrap}pre{background:var(--bg);padding:8px;border-radius:8px;max-height:160px;overflow:auto;border:1px solid var(--line)}
+.n{font:600 20px ui-monospace,monospace}.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.gstep{display:flex;gap:10px;padding:5px 0;opacity:.6}.gstep.next{opacity:1;background:var(--warn);border-radius:8px;padding:8px}.gstep.done{opacity:.85}.gmark{min-width:22px;height:22px;border-radius:11px;background:var(--line);text-align:center;font-weight:700;font-size:13px;line-height:22px}.gstep.done .gmark{background:var(--ok);color:#fff}.gstep.next .gmark{background:var(--acc);color:#fff}.gtitle{font-weight:600}.ghow{font-size:13px;margin-top:3px}
+table{border-collapse:collapse;width:100%}td,th{padding:4px 6px;text-align:left;border-bottom:1px solid var(--line);font-size:13px}
+</style></head><body><main>
+<h1>Private Tx Simulator <span class="mut">devnet</span></h1>
+<div class="mut">Simulate a private Solana transaction before you sign it. Helius Privacy (Solana Privacy Rings) on <b>devnet</b>: free test SOL only.</div>
+<div class="banner">Nothing is sent until you click <b>Sign and send</b> and approve in your wallet. Simulation runs the exact built transaction against live devnet state through the Helius RPC. Your private keys never leave the wallet; shielded keys are derived from a wallet signature and kept in this tab only.</div>
+<div id="guide"></div>
+<div id="app"></div>
+<script type="module" src="/src/main.ts"></script>
+</main></body></html>

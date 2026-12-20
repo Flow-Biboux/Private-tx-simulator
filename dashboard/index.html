@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Private Tx Simulator</title>
+<style>
+:root{--bg:#fff;--fg:#17181c;--mut:#6b6f7a;--card:#f4f5f8;--line:#dfe1e8;--ok:#0a7d3c;--bad:#c0262d;--acc:#4b3fd1;--warn:#fff4d6}
+@media(prefers-color-scheme:dark){:root{--bg:#121318;--fg:#e8e9ee;--mut:#9a9eab;--card:#1b1d25;--line:#2c2f3b;--ok:#4cc27d;--bad:#ff6b72;--acc:#8c84ff;--warn:#3a3217}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 60px}h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 8px}
+.mut{color:var(--mut)}.banner{background:var(--warn);border-radius:8px;padding:10px 12px;margin:12px 0;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.card b{display:block;font-size:16px;text-transform:capitalize}.n{font:600 20px ui-monospace,monospace}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:8px 0}label{font-size:12px;color:var(--mut);display:block}
+select,input{padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit}
+button{padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;cursor:pointer}
+button.p{background:var(--acc);color:#fff;border-color:var(--acc)}button.d{border-color:var(--bad);color:var(--bad)}
+pre{white-space:pre-wrap;word-break:break-all;font-size:11px;background:var(--card);padding:8px;border-radius:8px;max-height:150px;overflow:auto}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}
+table{border-collapse:collapse;width:100%}td,th{padding:4px 6px;text-align:left;border-bottom:1px solid var(--line);font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:640px){.two{grid-template-columns:1fr}}
+.tag{font-size:11px;padding:2px 6px;border-radius:99px;border:1px solid var(--line)}
+</style></head><body><main>
+<h1>Private Tx Simulator</h1>
+<div class="mut">Helius Privacy: shield, shielded token transfer, unshield. Decrypted before/after, with and without simulation.</div>
+<div class="banner"><b>What this is:</b> a local LiteSVM fork running the real Helius Privacy pool program, proof-skipping mode (no real ZK proof, simulation-only verifying keys). Not devnet, not mainnet, no real funds. Balances are decrypted with each user's own keys.</div>
+<div id="app"></div>
+<script>
+const SNAP=/*SNAPSHOT*/null;
+const $=s=>document.querySelector(s);const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const cards=st=>`<div class="grid">${st.users.map(u=>`<div class="card"><b>${u.name}</b><span class="mut">public tokens</span> <span class="n">${u.public}</span><br><span class="mut">shielded tokens</span> <span class="n">${u.shielded}</span> <span class="mut">(${u.notes} notes)</span></div>`).join('')}</div>`;
+const desc=r=>r.action==='shield'?`${r.from} shields ${r.amount}`:r.action==='transfer'?`${r.from} sends ${r.amount} shielded to ${r.to}`:`${r.from} unshields ${r.amount} to public`;
+const result=(res,blind)=>{
+  const h=`<div>${res.ok?'<span class="ok">OK</span>':'<span class="bad">FAILED</span>'} <span class="mut">compute units ${res.cu}</span></div>`;
+  const err=res.error?`<div class="bad">${esc(res.error)}</div>`:'';
+  if(blind) return h+err+`<div class="mut">A wallet without simulation shows only this. Effects are visible only after sending:</div><pre>${esc((res.logs||[]).slice(-3).join('\n'))}</pre>`;
+  const rows=(res.rows||[]).map(r=>`<tr><td>${esc(r.label)}</td><td>${r.before}</td><td>&rarr; ${r.after??'n/a'}</td><td>${r.after==null?'':(r.after-r.before>=0?'+':'')+(r.after-r.before)}</td></tr>`).join('');
+  return h+err+(rows?`<table><tr><th>decrypted</th><th>before</th><th>after</th><th>change</th></tr>${rows}</table>`:'')+(res.changed_accounts?.length?`<div class="mut">${res.changed_accounts.length} public accounts changed (opaque bytes)</div>`:'');
+};
+if(SNAP){
+  const [blind,chk]=SNAP;
+  let h=`<h2>Recorded run: same 5 steps, with and without simulation</h2><div class="mut">Produced by the real engine (cargo run --bin ptxsim_dash -- --snapshot). Run the live version locally to try your own amounts.</div>`;
+  h+=`<h2>Start</h2>`+cards(chk.runs[0].state);
+  for(let i=1;i<chk.runs.length;i++){const a=blind.runs[i],b=chk.runs[i];
+    h+=`<h2>${i}. ${esc(desc(b.req))}</h2><div class="two"><div class="card"><span class="tag">without simulation</span>${result(a.res,true)}</div><div class="card"><span class="tag">with simulation (before sending)</span>${result(b.res,false)}</div></div>`;
+    if(!b.res.ok) h+=`<div class="mut">The over-balance spend is refused while the transaction is being built, in both columns (the builder checks the decrypted notes). The \"without simulation\" column is a model of a plain wallet: result and raw logs only, no decrypted before/after.</div>`;
+  }
+  h+=`<h2>End state</h2>`+cards(chk.runs[chk.runs.length-1].state);
+  $('#app').innerHTML=h;
+}else{
+  let mode='';const hist=[];
+  const api=(p,b)=>fetch(p,b?{method:'POST',body:JSON.stringify(b)}:{method:'GET'}).then(r=>r.json());
+  const draw=st=>{$('#cards').innerHTML=cards(st)};
+  const sel=id=>`<select id="${id}"><option>alice</option><option>bob</option><option>carol</option></select>`;
+  $('#app').innerHTML=`<div id="cards"></div><h2>Action</h2>
+  <div class="row"><div><label>action</label><select id="a"><option value="shield">shield (public to shielded)</option><option value="transfer" selected>shielded transfer</option><option value="unshield">unshield (to public)</option></select></div>
+  <div><label>from</label>${sel('f')}</div><div><label>to (transfer)</label>${sel('t')}</div><div><label>amount (tokens)</label><input id="m" type="number" value="10" min="0" style="width:100px"></div></div>
+  <div class="row"><button class="p" data-m="simulate">Simulate only (nothing changes)</button><button data-m="send_checked">Simulate, then send</button><button class="d" data-m="send_blind">Send WITHOUT simulating</button><button id="reset">Reset world</button></div>
+  <div class="mut">alice starts with 1000 public tokens, bob 500, carol 0. Shield first, then transfer.</div>
+  <h2>Result</h2><div class="card" id="res"><span class="mut">Pick an action.</span></div><h2>History</h2><div id="hist" class="mut">empty</div>`;
+  $('#f').value='alice';$('#t').value='bob';
+  api('/api/state').then(draw);
+  document.querySelectorAll('button[data-m]').forEach(b=>b.onclick=async()=>{
+    const req={action:$('#a').value,from:$('#f').value,to:$('#t').value,amount:+$('#m').value,mode:b.dataset.m};
+    const res=await api('/api/act',req);draw(res.state);
+    $('#res').innerHTML=`<span class="tag">${b.textContent}</span> ${esc(desc(req))}`+result(res,req.mode==='send_blind');
+    hist.unshift(`${esc(desc(req))} [${req.mode}] ${res.ok?'OK':'FAILED'}`);$('#hist').innerHTML=hist.join('<br>');});
+  $('#reset').onclick=async()=>{draw(await api('/api/reset',{}));hist.length=0;$('#hist').textContent='empty';$('#res').innerHTML='reset'};
+}
+</script></main></body></html>
